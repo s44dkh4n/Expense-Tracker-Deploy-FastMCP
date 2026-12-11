@@ -12,6 +12,10 @@ from pydantic import Field
 # Set DATABASE_URL in the host environment (for example a Neon Postgres connection string)
 DATABASE_URL = os.getenv("DATABASE_URL")
 
+# Set MCP_AUTH_TOKEN to require "Authorization: Bearer <token>" on every request.
+# Without it the server is open to anyone who knows the URL, so always set it when deployed.
+MCP_AUTH_TOKEN = os.getenv("MCP_AUTH_TOKEN")
+
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 200
 
@@ -69,9 +73,23 @@ async def lifespan(server):
             _pool = None
 
 
-mcp = FastMCP("Expense Tracker", lifespan=lifespan)
+def _build_auth():
+    if not MCP_AUTH_TOKEN:
+        print("WARNING: MCP_AUTH_TOKEN is not set; the server accepts unauthenticated requests.")
+        return None
+    # Imported lazily so a missing optional auth module never stops the server from starting
+    from fastmcp.server.auth.providers.jwt import StaticTokenVerifier
+
+    # A single shared API key. For multi-user production use, switch to JWTVerifier or an OAuth provider.
+    return StaticTokenVerifier(tokens={MCP_AUTH_TOKEN: {"client_id": "expense-tracker-owner", "scopes": []}})
+
+
+mcp = FastMCP("Expense Tracker", lifespan=lifespan, auth=_build_auth())
 
 def _naive(value: dt.datetime) -> dt.datetime:
+    """Store timestamps as naive UTC. Aware inputs are converted first instead of having their offset dropped."""
+    if value.tzinfo is not None:
+        value = value.astimezone(dt.timezone.utc)
     return value.replace(tzinfo=None)
 
 
