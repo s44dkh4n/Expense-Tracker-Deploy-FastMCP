@@ -1,3 +1,15 @@
+# ---- MCP server (ExpenseTrackerRemote.py) ----
+fastmcp>=3.1
+asyncpg>=0.30
 
-fastmcp
-asyncpg
+# ---- LangGraph client (client/) ----
+langgraph>=1.2
+langgraph-checkpoint-sqlite>=3.1
+aiosqlite>=0.20
+langchain-core>=1.0
+langchain-groq>=1.1
+langchain-community>=0.4
+ddgs>=9.0
+aiohttp>=3.9
+python-dotenv>=1.0
+streamlit>=1.40
